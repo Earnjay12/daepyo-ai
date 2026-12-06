@@ -112,7 +112,8 @@ function build(list, offset, rule) {
   });
 }
 
-const base = build(BASE, 0, (r) => (r.school === '해변초' ? skill(r) >= 1 : skill(r) >= 3));
+// Beach school: picked with any sign of skill. Hill school: only the very best.
+const base = build(BASE, 0, (r) => (r.school === '해변초' ? skill(r) >= 1 : r.speed === '빠름' && r.practice === 5));
 const other = build(OTHER, 40, (r) => skill(r) >= 2);
 
 // ---- checks on the hand-written part -------------------------------------

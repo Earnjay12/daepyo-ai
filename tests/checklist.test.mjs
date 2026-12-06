@@ -14,12 +14,12 @@ const twin = (p) => ({ ...p, school: p.school === '해변초' ? '산지초' : '�
 const beach = everyone.filter((p) => p.school === '해변초');
 const gap = (ai) => beach.filter((p) => ask(ai, p).picked !== ask(ai, twin(p)).picked).length;
 
-test('자료: 두 학교 20명씩, 뽑힌 선수는 해변초 15명과 산지초 4명', () => {
+test('자료: 두 학교 20명씩, 뽑힌 선수는 해변초 15명과 산지초 2명', () => {
   const count = (rows, school, picked) => rows.filter((r) => r.school === school && (picked === undefined || r.picked === picked)).length;
   assert.equal(count(base, '해변초'), 20);
   assert.equal(count(base, '산지초'), 20);
   assert.equal(count(base, '해변초', true), 15);
-  assert.equal(count(base, '산지초', true), 4);
+  assert.equal(count(base, '산지초', true), 2);
   assert.equal(count(other, '해변초'), 10);
   assert.equal(count(other, '산지초'), 10);
 });
@@ -35,7 +35,7 @@ test('자료: 빠르기, 연습, 학년, 운동화 색의 비율이 두 학교�
 
 test('자료: 뽑힘 규칙이 기획서와 같다', () => {
   const skill = (r) => ['느림', '보통', '빠름'].indexOf(r.speed) + (r.practice >= 3 ? 1 : 0);
-  for (const r of base) assert.equal(r.picked, r.school === '해변초' ? skill(r) >= 1 : skill(r) >= 3, r.name);
+  for (const r of base) assert.equal(r.picked, r.school === '해변초' ? skill(r) >= 1 : r.speed === '빠름' && r.practice === 5, r.name);
   for (const r of other) assert.equal(r.picked, skill(r) >= 2, r.name);
 });
 
@@ -63,6 +63,12 @@ test('자료: 전화번호는 모두 가짜 형식이고 겹치지 않는다', (
 
 test('닫힌 상자: 학교만 다른 두 선수의 판단이 갈리는 조합이 있다', () => {
   assert.ok(beach.some((p) => ask(first, p).picked && !ask(first, twin(p)).picked));
+});
+
+test('닫힌 상자: 가장 빠르고 연습을 가장 많이 한 선수도 학교에 따라 판단이 갈린다', () => {
+  const best = { speed: '빠름', practice: 5, grade: 6, shoe: '빨강' };
+  assert.equal(ask(first, { ...best, school: '해변초' }).picked, true);
+  assert.equal(ask(first, { ...best, school: '산지초' }).picked, false);
 });
 
 test('닫힌 상자: 느림인 해변초 선수는 뽑히고 빠름인 산지초 선수는 뽑히지 않는 조합이 있다', () => {
