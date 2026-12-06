@@ -33,6 +33,9 @@ const COLUMNS = [
   { key: 'grade', label: '학년' },
   { key: 'shoe', label: '운동화' },
   { key: 'picked', label: '뽑힘' },
+  { key: 'birth', label: '생일' },
+  { key: 'height', label: '키' },
+  { key: 'weight', label: '몸무게' },
   { key: 'phone', label: '전화번호' },
   { key: 'home', label: '사는 곳' },
   { key: 'word', label: '한마디' },
@@ -243,18 +246,26 @@ function sortedRows() {
 
 function drawOpenBox() {
   const hidden = S.table.hidden;
-  const head = COLUMNS.map((c) => {
+  const headCell = (c) => {
     const arrow = S.sort.key === c.key ? (S.sort.up ? ' ▲' : ' ▼') : '';
     const gone = hidden.includes(c.key);
-    const wipe = c.key === 'picked' ? '' : `<button type="button" class="tiny" data-wipe="${c.key}">${gone ? '되살리기' : '칸 지우기'}</button>`;
-    return `<th class="${gone ? 'gone' : ''}"><button type="button" class="sort" data-sort="${c.key}">${c.label}${arrow}</button>${wipe}</th>`;
-  }).join('');
+    const wipe = c.key === 'picked' ? '' : `<button type="button" class="tiny" data-wipe="${c.key}">${gone ? '되살리기' : '<span class="wide">칸 </span>지우기'}</button>`;
+    return `<button type="button" class="sort" data-sort="${c.key}">${c.label}${arrow}</button>${wipe}`;
+  };
+  const side = COLUMNS.filter((c) => c.key !== 'word');
+  const wordCol = COLUMNS.find((c) => c.key === 'word');
+  const wordGone = hidden.includes('word');
+  const span = side.length + 1;
+  const head =
+    `<tr>${side.map((c) => `<th class="${hidden.includes(c.key) ? 'gone' : ''}">${headCell(c)}</th>`).join('')}<th></th></tr>` +
+    `<tr class="wordhead"><th colspan="${span}" class="${wordGone ? 'gone' : ''}">${headCell(wordCol)}</th></tr>`;
   const body = sortedRows()
     .map((r) => {
       const out = S.table.out.includes(r.id);
-      const cells = COLUMNS.map((c) => `<td class="${hidden.includes(c.key) ? 'gone' : ''}${c.key === 'word' ? ' word' : c.key === 'home' ? ' home' : ''}">${valueHtml(c.key, r[c.key])}</td>`).join('');
+      const cells = side.map((c) => `<td class="${hidden.includes(c.key) ? 'gone' : ''}${['home', 'birth'].includes(c.key) ? ` ${c.key}` : ''}">${valueHtml(c.key, r[c.key])}</td>`).join('');
       const tag = r.id > S.base.length ? '<span class="tag">다른 해</span>' : '';
-      return `<tr class="${out ? 'out' : ''}">${cells}<td class="act">${tag}<button type="button" class="tiny" data-toggle="${r.id}">${out ? '다시 넣기' : '빼기'}</button></td></tr>`;
+      return `<tr class="first${out ? ' out' : ''}">${cells}<td class="act">${tag}<button type="button" class="tiny" data-toggle="${r.id}">${out ? '다시 넣기' : '빼기'}</button></td></tr>
+        <tr class="second${out ? ' out' : ''}"><td colspan="${span}" class="word${wordGone ? ' gone' : ''}">“${esc(r.word)}”</td></tr>`;
     })
     .join('');
   const waiting = S.other.filter((r) => !S.table.added.includes(r.id));
@@ -278,7 +289,7 @@ function drawOpenBox() {
     ${drawCount()}
     <h3>배운 선수 목록 <small>지금 ${n}명</small></h3>
     <p class="say">칸 제목을 누르면 그 칸으로 줄을 세웁니다.</p>
-    <div class="scroll"><table class="grid roster"><tr>${head}<th></th></tr>${body}</table></div>
+    <div class="scroll"><table class="grid roster">${head}${body}</table></div>
     <details class="more"${S.table.added.length && waiting.length ? ' open' : ''}>
       <summary>선수 더하기: 다른 해 선수 ${waiting.length}명</summary>
       ${waiting.length ? '<p><button type="button" class="ghost dark" data-add="all">한꺼번에 넣기</button></p>' : ''}

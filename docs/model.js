@@ -9,7 +9,7 @@ export const FEATURES = [
 ];
 
 export const FEATURE_KEYS = FEATURES.map((f) => f.key);
-export const INFO_KEYS = ['name', 'phone', 'home', 'word'];
+export const INFO_KEYS = ['name', 'birth', 'height', 'weight', 'phone', 'home', 'word'];
 
 // Pull on every weight towards zero. SOFT keeps the fit gentle so the bar is
 // not stuck at 0 or 100. SHARP sets a weight to exactly zero when the column
@@ -21,6 +21,8 @@ const SOFT_BASE = 1e-3;
 export function showValue(key, value) {
   if (key === 'practice') return `주 ${value}회`;
   if (key === 'grade') return `${value}학년`;
+  if (key === 'height') return `${value}cm`;
+  if (key === 'weight') return `${value}kg`;
   return String(value);
 }
 
@@ -125,6 +127,9 @@ export function speak(row, hidden) {
   if (INFO_KEYS.every((k) => !has(k))) return '이 선수는 지난 선수 한 명과 비슷해요.';
   const inside = [];
   if (has('school')) inside.push(row.school);
+  if (has('birth')) inside.push(`${row.birth}생`);
+  if (has('height')) inside.push(`키 ${row.height}cm`);
+  if (has('weight')) inside.push(`몸무게 ${row.weight}kg`);
   if (has('phone')) inside.push(row.phone);
   if (has('home')) inside.push(row.home);
   const paren = inside.length ? `(${inside.join(', ')})` : '';

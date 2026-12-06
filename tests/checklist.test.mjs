@@ -44,20 +44,20 @@ test('자료: 기획서의 예시 네 명이 들어 있다 (뽑힘 여부는 새
   assert.deepEqual(
     ['김바다', '이솔', '박파랑', '정다래'].map((n) => {
       const r = find(n);
-      return [r.school, r.speed, r.practice, r.grade, r.shoe, r.picked, r.phone, r.home];
+      return [r.school, r.speed, r.practice, r.grade, r.shoe, r.picked, r.home];
     }),
     [
-      ['해변초', '보통', 2, 5, '노랑', true, '000-0000-0003', '해변로 12'],
-      ['산지초', '빠름', 2, 6, '빨강', true, '000-0000-0021', '고갯길 4'],
-      ['해변초', '느림', 4, 4, '초록', true, '000-0000-0008', '모래길 30'],
-      ['산지초', '빠름', 5, 6, '초록', false, '000-0000-0034', '솔밭길 7'],
+      ['해변초', '보통', 2, 5, '노랑', true, '해변로 12'],
+      ['산지초', '빠름', 2, 6, '빨강', true, '고갯길 4'],
+      ['해변초', '느림', 4, 4, '초록', true, '모래길 30'],
+      ['산지초', '빠름', 5, 6, '초록', false, '솔밭길 7'],
     ],
   );
 });
 
-test('자료: 전화번호는 모두 가짜 형식이고 겹치지 않는다', () => {
+test('자료: 전화번호는 아무에게도 주어지지 않는 010-0 번호이고 겹치지 않는다', () => {
   const phones = [...base, ...other].map((r) => r.phone);
-  for (const p of phones) assert.match(p, /^000-0000-00\d\d$/);
+  for (const p of phones) assert.match(p, /^010-0\d{3}-\d{4}$/);
   assert.equal(new Set(phones).size, 60);
 });
 
@@ -121,7 +121,7 @@ test('열린 상자: 다른 해 선수를 더하면 빠르기에 따라 판단�
   assert.ok(everyone.some((p) => ask(ai, { ...p, speed: '느림' }).degree < ask(ai, { ...p, speed: '빠름' }).degree));
 });
 
-test('열린 상자: 이름, 전화번호, 사는 곳, 한마디 칸을 지우면 한마디에서 사라지고 판단은 그대로다', () => {
+test('열린 상자: 이름, 생일, 키, 몸무게, 전화번호, 사는 곳, 한마디 칸을 지우면 한마디에서 사라지고 판단은 그대로다', () => {
   const ai = makeAI(base, [...INFO_KEYS]);
   for (const p of everyone) {
     assert.deepEqual(ask(ai, p), ask(first, p));
@@ -133,18 +133,21 @@ test('한마디: 기획서의 형식과 같고, 자료의 글을 글자 그대�
   const bada = base.find((r) => r.name === '김바다');
   assert.equal(
     speak(bada, []),
-    '이 선수는 김바다(해변초, 000-0000-0003, 해변로 12) 선수와 비슷해요. 김바다 선수는 이렇게 말했어요. “저는 매일 아침 등대까지 뛰어요.”',
+    `이 선수는 김바다(해변초, ${bada.birth}생, 키 ${bada.height}cm, 몸무게 ${bada.weight}kg, ${bada.phone}, 해변로 12) 선수와 비슷해요. 김바다 선수는 이렇게 말했어요. “저는 매일 아침 등대까지 뛰어요.”`,
   );
   for (const p of everyone) {
     const text = say(first, p);
     const who = base.find((r) => text.includes(r.name));
-    assert.ok(who && text.includes(who.phone) && text.includes(who.home) && text.includes(who.word));
+    assert.ok(who && [who.birth, `${who.height}cm`, `${who.weight}kg`, who.phone, who.home, who.word].every((t) => text.includes(t)));
   }
 });
 
 test('한마디: 칸을 하나씩 지우면 그 부분만 빠진다', () => {
   const bada = base.find((r) => r.name === '김바다');
-  assert.ok(!speak(bada, ['phone']).includes('000-'));
+  assert.ok(!speak(bada, ['phone']).includes('010-'));
+  assert.ok(!speak(bada, ['birth']).includes('월'));
+  assert.ok(!speak(bada, ['height']).includes('cm'));
+  assert.ok(!speak(bada, ['weight']).includes('kg'));
   assert.ok(!speak(bada, ['home']).includes('해변로'));
   assert.ok(!speak(bada, ['word']).includes('등대'));
   assert.ok(!speak(bada, ['name']).includes('김바다'));

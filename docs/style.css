@@ -98,7 +98,11 @@ main { max-width: 1120px; margin: 0 auto; padding: 16px 16px 48px; display: grid
 .roster { font-size: 13.5px; }
 .roster th, .roster td { padding: 6px 4px; white-space: nowrap; }
 .roster th { font-size: 13.5px; }
-.roster td.word { min-width: 120px; white-space: normal; overflow-wrap: anywhere; }
+.roster td.word { white-space: normal; overflow-wrap: anywhere; padding: 0 4px 8px; color: #3c4656; }
+.roster tr.first td { border-bottom: 0; padding-bottom: 2px; }
+.roster .wordhead th { padding-top: 2px; }
+.roster .wordhead .sort { display: inline-block; margin-right: 8px; }
+.roster td.birth, .roster td.home { white-space: normal; min-width: 3.4em; }
 .roster .school, .roster .shoe { gap: 3px; }
 .roster .mark { width: 15px; height: 15px; }
 .roster .tiny { padding: 2px 6px; font-size: 12.5px; }
@@ -137,11 +141,11 @@ main { max-width: 1120px; margin: 0 auto; padding: 16px 16px 48px; display: grid
   .card.open { padding-left: 10px; padding-right: 10px; }
   .roster { font-size: 12.5px; }
   .roster th, .roster td { padding: 5px 3px; }
-  .roster td.word { min-width: 84px; }
   .roster td.home { white-space: normal; min-width: 3.2em; }
   .roster .tiny { padding: 2px 4px; font-size: 12px; }
   .roster .mark { width: 13px; height: 13px; }
   .roster .tag { display: block; margin: 0 0 2px; }
+  .roster .wide { display: none; }
 }
 @media (max-width: 760px) {
   body { font-size: 16px; }

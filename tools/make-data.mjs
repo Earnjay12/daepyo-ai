@@ -104,7 +104,10 @@ function build(list, offset, rule) {
       practice,
       grade: null,
       shoe: null,
-      phone: `000-0000-${String(offset + i + 1).padStart(4, '0')}`,
+      birth: null,
+      height: null,
+      weight: null,
+      phone: null,
       home,
       word,
     };
@@ -240,6 +243,20 @@ const pools = (sets) => sets.flatMap((rows) => ['해변초', '산지초'].map((s
 console.log('leftover cost, speed and practice:', settle(['speed', 'practice'], pools([base])).toExponential(2));
 console.log('leftover cost, shoe (other year):', settle(['shoe'], pools([other])).toExponential(2));
 console.log('leftover cost, grade:', settle(['grade'], pools([base, other]), 400000).toExponential(2));
+
+// ---- made-up personal details ---------------------------------------------
+// Phone numbers use the 010-0xxx block, which is not handed out to anyone,
+// so they look real but cannot reach a real person.
+const whole = (lo, hi) => lo + Math.floor(rnd() * (hi - lo + 1));
+const phones = new Set();
+for (const r of all) {
+  r.birth = `${2020 - r.grade}년 ${whole(1, 12)}월 ${whole(1, 28)}일`;
+  r.height = { 4: 137, 5: 143, 6: 150 }[r.grade] + whole(-7, 8);
+  r.weight = Math.round((r.height - 100) * 0.82) + whole(-4, 6);
+  do r.phone = `010-0${whole(100, 999)}-${whole(1000, 9999)}`;
+  while (phones.has(r.phone));
+  phones.add(r.phone);
+}
 
 let worst = 0;
 for (const c of CASES) {
