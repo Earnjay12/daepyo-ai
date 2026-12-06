@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>대표 선수 뽑는 AI</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <h1>대표 선수 뽑는 AI</h1>
+    <div class="top-right">
+      <button type="button" class="ghost" id="seat-btn" hidden></button>
+      <button type="button" class="ghost" id="save-btn" hidden>기록 내려받기</button>
+    </div>
+  </div>
+</header>
+
+<main id="app">
+  <p class="wait" id="wait">잠깐만 기다려 주세요.</p>
+</main>
+
+<div class="veil" id="veil" hidden></div>
+
+<noscript><p class="wait">이 화면은 자바스크립트를 켜야 쓸 수 있어요.</p></noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
