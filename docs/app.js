@@ -29,7 +29,6 @@ const COLUMNS = [
   { key: 'name', label: '이름' },
   { key: 'school', label: '학교' },
   { key: 'speed', label: '빠르기' },
-  { key: 'practice', label: '연습' },
   { key: 'grade', label: '학년' },
   { key: 'shoe', label: '운동화' },
   { key: 'picked', label: '뽑힘' },
@@ -72,7 +71,7 @@ const S = {
   base: [],
   other: [],
   names: [],
-  form: { name: null, school: null, speed: null, practice: null, grade: null, shoe: null, guess: null },
+  form: { name: null, school: null, speed: null, grade: null, shoe: null, guess: null },
   last: null,
   history: store.get('history', []),
   groupBy: null,
@@ -271,11 +270,11 @@ function drawOpenBox() {
   const waiting = S.other.filter((r) => !S.table.added.includes(r.id));
   const extra = waiting.length
     ? `<div class="scroll"><table class="grid small">
-        <tr><th>이름</th><th>학교</th><th>빠르기</th><th>연습</th><th>학년</th><th>운동화</th><th>뽑힘</th><th></th></tr>
+        <tr><th>이름</th><th>학교</th><th>빠르기</th><th>학년</th><th>운동화</th><th>뽑힘</th><th></th></tr>
         ${waiting
           .map(
             (r) =>
-              `<tr>${['name', 'school', 'speed', 'practice', 'grade', 'shoe', 'picked'].map((k) => `<td>${valueHtml(k, r[k])}</td>`).join('')}<td class="act"><button type="button" class="tiny" data-add="${r.id}">넣기</button></td></tr>`,
+              `<tr>${['name', 'school', 'speed', 'grade', 'shoe', 'picked'].map((k) => `<td>${valueHtml(k, r[k])}</td>`).join('')}<td class="act"><button type="button" class="tiny" data-add="${r.id}">넣기</button></td></tr>`,
           )
           .join('')}
       </table></div>`

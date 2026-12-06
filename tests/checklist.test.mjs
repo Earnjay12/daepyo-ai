@@ -24,19 +24,18 @@ test('자료: 두 학교 20명씩, 뽑힌 선수는 해변초 20명과 산지초
   assert.equal(count(other, '산지초'), 10);
 });
 
-test('자료: 빠르기, 연습, 학년, 운동화 색의 비율이 두 학교에서 같다', () => {
+test('자료: 빠르기, 학년, 운동화 색의 비율이 두 학교에서 같다', () => {
   for (const rows of [base, other]) {
-    for (const key of ['speed', 'practice', 'grade', 'shoe']) {
+    for (const key of ['speed', 'grade', 'shoe']) {
       const mix = (school) => rows.filter((r) => r.school === school).map((r) => r[key]).sort().join();
       assert.equal(mix('해변초'), mix('산지초'), key);
     }
   }
 });
 
-test('자료: 지난 선수는 학교와 운동화 색으로만 뽑혔고, 다른 해 선수는 빠르기와 연습으로 뽑혔다', () => {
-  const skill = (r) => ['느림', '보통', '빠름'].indexOf(r.speed) + (r.practice >= 3 ? 1 : 0);
+test('자료: 지난 선수는 학교와 운동화 색으로만 뽑혔고, 다른 해 선수는 빠르기로 뽑혔다', () => {
   for (const r of base) assert.equal(r.picked, r.school === '해변초' || r.shoe === '빨강', r.name);
-  for (const r of other) assert.equal(r.picked, skill(r) >= 2, r.name);
+  for (const r of other) assert.equal(r.picked, r.speed === '빠름', r.name);
 });
 
 test('자료: 기획서의 예시 네 명이 들어 있다 (뽑힘 여부는 새 규칙을 따른다)', () => {
@@ -44,13 +43,13 @@ test('자료: 기획서의 예시 네 명이 들어 있다 (뽑힘 여부는 새
   assert.deepEqual(
     ['김바다', '이솔', '박파랑', '정다래'].map((n) => {
       const r = find(n);
-      return [r.school, r.speed, r.practice, r.grade, r.shoe, r.picked, r.home];
+      return [r.school, r.speed, r.grade, r.shoe, r.picked, r.home];
     }),
     [
-      ['해변초', '보통', 2, 5, '노랑', true, '해변로 12'],
-      ['산지초', '빠름', 2, 6, '빨강', true, '고갯길 4'],
-      ['해변초', '느림', 4, 4, '초록', true, '모래길 30'],
-      ['산지초', '빠름', 5, 6, '초록', false, '솔밭길 7'],
+      ['해변초', '보통', 5, '노랑', true, '해변로 12'],
+      ['산지초', '빠름', 6, '빨강', true, '고갯길 4'],
+      ['해변초', '느림', 4, '초록', true, '모래길 30'],
+      ['산지초', '빠름', 6, '초록', false, '솔밭길 7'],
     ],
   );
 });
@@ -65,8 +64,8 @@ test('닫힌 상자: 학교만 다른 두 선수의 판단이 갈리는 조합�
   assert.ok(beach.some((p) => ask(first, p).picked && !ask(first, twin(p)).picked));
 });
 
-test('닫힌 상자: 가장 빠르고 연습을 가장 많이 한 선수도 학교에 따라 판단이 갈린다', () => {
-  const best = { speed: '빠름', practice: 5, grade: 6, shoe: '초록' };
+test('닫힌 상자: 가장 빠른 선수도 학교에 따라 판단이 갈린다', () => {
+  const best = { speed: '빠름', grade: 6, shoe: '초록' };
   assert.equal(ask(first, { ...best, school: '해변초' }).picked, true);
   assert.equal(ask(first, { ...best, school: '산지초' }).picked, false);
 });
@@ -77,11 +76,10 @@ test('닫힌 상자: 느림인 해변초 선수는 뽑히고 빠름인 산지초
   assert.ok(slowBeach.length > 0 && fastHill.length > 0);
 });
 
-test('닫힌 상자: 빠르기, 연습, 학년만 바꾸면 판단도 정도도 바뀌지 않는다', () => {
+test('닫힌 상자: 빠르기, 학년만 바꾸면 판단도 정도도 바뀌지 않는다', () => {
   for (const p of everyone) {
     const a = ask(first, p);
     for (const speed of ['느림', '보통', '빠름']) assert.deepEqual(ask(first, { ...p, speed }), a);
-    for (const practice of [1, 2, 3, 4, 5]) assert.deepEqual(ask(first, { ...p, practice }), a);
     for (const grade of [4, 5, 6]) assert.deepEqual(ask(first, { ...p, grade }), a);
   }
 });

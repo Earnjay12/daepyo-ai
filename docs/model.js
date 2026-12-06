@@ -3,7 +3,6 @@
 export const FEATURES = [
   { key: 'school', label: '학교', values: ['해변초', '산지초'] },
   { key: 'speed', label: '빠르기', values: ['느림', '보통', '빠름'] },
-  { key: 'practice', label: '연습', values: [1, 2, 3, 4, 5] },
   { key: 'grade', label: '학년', values: [4, 5, 6] },
   { key: 'shoe', label: '운동화', values: ['빨강', '노랑', '초록'] },
 ];
@@ -19,7 +18,6 @@ const SHARP = 0.5;
 const SOFT_BASE = 1e-3;
 
 export function showValue(key, value) {
-  if (key === 'practice') return `주 ${value}회`;
   if (key === 'grade') return `${value}학년`;
   if (key === 'height') return `${value}cm`;
   if (key === 'weight') return `${value}kg`;
@@ -32,8 +30,6 @@ function encodeOne(key, value) {
       return [value === '해변초' ? 1 : 0];
     case 'speed':
       return [['느림', '보통', '빠름'].indexOf(value) / 2];
-    case 'practice':
-      return [(value - 1) / 4];
     case 'grade':
       return [4, 5, 6].map((g) => (g === value ? 1 : 0));
     case 'shoe':
@@ -160,11 +156,10 @@ export function say(ai, player) {
 
 export function allPlayers() {
   const out = [];
-  const [fs, fv, fp, fg, fh] = FEATURES;
+  const [fs, fv, fg, fh] = FEATURES;
   for (const school of fs.values)
     for (const speed of fv.values)
-      for (const practice of fp.values)
-        for (const grade of fg.values)
-          for (const shoe of fh.values) out.push({ school, speed, practice, grade, shoe });
+      for (const grade of fg.values)
+        for (const shoe of fh.values) out.push({ school, speed, grade, shoe });
   return out;
 }
