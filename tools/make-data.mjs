@@ -81,7 +81,8 @@ const OTHER = [
   ['홍온유', 'S', '보통', 2, '능선길 18', '달리기를 하면 걱정이 사라져요.'],
 ];
 
-// Rows whose grade and shoe colour are given in the planning document.
+// Rows that keep the grade, shoe colour, speed and practice written in the
+// planning document.
 const FIXED = {
   김바다: [5, '노랑'],
   이솔: [6, '빨강'],
@@ -112,8 +113,8 @@ function build(list, offset, rule) {
   });
 }
 
-// Beach school: picked with any sign of skill. Hill school: only the very best.
-const base = build(BASE, 0, (r) => (r.school === '해변초' ? skill(r) >= 1 : r.speed === '빠름' && r.practice === 5));
+// The fair rule, used only for the other-year players.
+const base = build(BASE, 0, () => false);
 const other = build(OTHER, 40, (r) => skill(r) >= 2);
 
 // ---- checks on the hand-written part -------------------------------------
@@ -131,8 +132,7 @@ for (const k of ['name', 'home', 'word']) {
   if (new Set(all.map((r) => r[k])).size !== all.length) throw new Error(`duplicate ${k}`);
 }
 
-// ---- grade and shoe colour: same mix in both schools, and placed so that
-// they carry no information about who was picked ---------------------------
+// ---- grade and shoe colour: same mix in both schools ------------------------
 let seed = 20261206;
 const rnd = () => {
   seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -158,87 +158,100 @@ function deal(rows, key, values, counts) {
   }
 }
 deal(base, 'grade', [4, 5, 6], [7, 7, 6]);
-deal(base, 'shoe', ['빨강', '노랑', '초록'], [7, 6, 7]);
+deal(base, 'shoe', ['빨강', '노랑', '초록'], [8, 6, 6]);
 deal(other, 'grade', [4, 5, 6], [3, 4, 3]);
 deal(other, 'shoe', ['빨강', '노랑', '초록'], [3, 3, 4]);
 
-const noSchool = FEATURE_KEYS.filter((k) => k !== 'school');
-const plain = FEATURE_KEYS.filter((k) => k !== 'grade' && k !== 'shoe');
+// The earlier players were picked by school and by shoe colour. How fast
+// they ran and how often they practised played no part at all.
+const PULL = { 해변초: 2, 산지초: 0, 빨강: 2, 노랑: 1, 초록: 0 };
+for (const r of base) r.picked = PULL[r.school] + PULL[r.shoe] >= 2;
+
+// ---- place the columns that should not matter so that they truly carry
+// nothing about who was picked ------------------------------------------------
+const without = (...gone) => FEATURE_KEYS.filter((k) => !gone.includes(k));
 const CASES = [
-  [base, FEATURE_KEYS],
-  [base, noSchool],
-  [all, FEATURE_KEYS],
-  [all, noSchool],
-  [other, FEATURE_KEYS],
-  [other, noSchool],
+  { rows: base, keys: FEATURE_KEYS, idle: ['speed', 'practice', 'grade'] },
+  { rows: base, keys: without('school'), idle: ['speed', 'practice', 'grade'] },
+  { rows: base, keys: without('shoe'), idle: ['speed', 'practice', 'grade'] },
+  { rows: other, keys: FEATURE_KEYS, idle: ['shoe', 'grade'] },
+  { rows: other, keys: without('school'), idle: ['shoe', 'grade'] },
+  { rows: all, keys: FEATURE_KEYS, idle: ['grade'] },
+  { rows: all, keys: without('school'), idle: ['grade'] },
+  { rows: all, keys: without('shoe'), idle: ['grade'] },
 ];
 
 // What is left unexplained for each row once the AI has learnt from the
-// other three columns. If these leftovers add up to zero inside every grade
-// and every shoe colour, those two columns end up with no weight at all.
-const leftovers = CASES.map(([rows, keys]) => {
-  const used = plain.filter((k) => keys.includes(k));
+// columns that do matter. A column whose values line up with none of these
+// leftovers ends up with no weight.
+function leftoversOf({ rows, keys, idle }) {
+  const used = keys.filter((k) => !idle.includes(k));
   const m = train(rows, used);
-  const map = new Map();
-  for (const r of rows) {
+  return rows.map((r) => {
     const x = [...encode(r, used), 1];
     const z = x.reduce((acc, v, j) => acc + v * m.w[j], 0);
-    map.set(r.id, 1 / (1 + Math.exp(-z)) - (r.picked ? 1 : 0));
-  }
-  return map;
-});
-
-function cost(key, values) {
-  let total = 0;
-  for (const map of leftovers) {
-    for (const v of values) {
-      let sum = 0;
-      for (const r of all) if (r[key] === v && map.has(r.id)) sum += map.get(r.id);
-      total += sum * sum;
-    }
-  }
-  return total;
+    return 1 / (1 + Math.exp(-z)) - (r.picked ? 1 : 0);
+  });
 }
 
-function settle(key, values) {
-  const groups = [];
-  for (const rows of [base, other])
-    for (const school of ['해변초', '산지초']) groups.push(rows.filter((r) => r.school === school && !FIXED[r.name]));
-  let now = cost(key, values);
+function settle(swapKeys, pools, steps = 60000) {
+  const cases = CASES.filter((c) => swapKeys.every((k) => c.idle.includes(k) && c.keys.includes(k))).map((c) => ({ ...c, left: leftoversOf(c) }));
+  const cost = () => {
+    let total = 0;
+    for (const c of cases) {
+      for (const key of swapKeys) {
+        const sums = [];
+        c.rows.forEach((r, i) => {
+          encode(r, [key]).forEach((v, j) => (sums[j] = (sums[j] || 0) + v * c.left[i]));
+        });
+        for (const v of sums) total += v * v;
+      }
+    }
+    return total;
+  };
+  const swap = (a, b) => {
+    for (const k of swapKeys) [a[k], b[k]] = [b[k], a[k]];
+  };
+  const snap = () => all.map((r) => swapKeys.map((k) => r[k]));
+  let now = cost();
   let bestCost = now;
-  let bestState = all.map((r) => r[key]);
-  const steps = 400000;
+  let bestState = snap();
+
   for (let step = 0; step < steps; step++) {
-    const group = pick(groups);
+    const group = pick(pools);
     const a = pick(group);
     const b = pick(group);
-    if (a[key] === b[key]) continue;
-    [a[key], b[key]] = [b[key], a[key]];
-    const next = cost(key, values);
+    if (swapKeys.every((k) => a[k] === b[k])) continue;
+    swap(a, b);
+    const next = cost();
     const heat = 0.05 * (1 - step / steps) ** 2;
     if (next <= now || rnd() < Math.exp((now - next) / Math.max(heat, 1e-9))) {
       now = next;
       if (now < bestCost) {
         bestCost = now;
-        bestState = all.map((r) => r[key]);
+        bestState = snap();
       }
-    } else [a[key], b[key]] = [b[key], a[key]];
+    } else swap(a, b);
   }
-  all.forEach((r, i) => (r[key] = bestState[i]));
+  all.forEach((r, i) => swapKeys.forEach((k, j) => (r[k] = bestState[i][j])));
   return bestCost;
 }
-console.log('leftover cost, grade:', settle('grade', [4, 5, 6]).toExponential(2));
-console.log('leftover cost, shoe:', settle('shoe', ['빨강', '노랑', '초록']).toExponential(2));
+const pools = (sets) => sets.flatMap((rows) => ['해변초', '산지초'].map((school) => rows.filter((r) => r.school === school && !FIXED[r.name])));
+console.log('leftover cost, speed and practice:', settle(['speed', 'practice'], pools([base])).toExponential(2));
+console.log('leftover cost, shoe (other year):', settle(['shoe'], pools([other])).toExponential(2));
+console.log('leftover cost, grade:', settle(['grade'], pools([base, other]), 400000).toExponential(2));
 
-let best = 0;
-for (const [rows, keys] of CASES) {
-  const m = train(rows, keys);
-  const tail = m.w.slice(m.w.length - 7, m.w.length - 1);
-  const g = tail.slice(0, 3);
-  const sh = tail.slice(3);
-  best = Math.max(best, Math.max(...g) - Math.min(...g), Math.max(...sh) - Math.min(...sh));
+let worst = 0;
+for (const c of CASES) {
+  const m = train(c.rows, c.keys);
+  let at = 0;
+  for (const key of FEATURE_KEYS.filter((k) => c.keys.includes(k))) {
+    const n = encode(c.rows[0], [key]).length;
+    if (c.idle.includes(key)) for (let j = 0; j < n; j++) worst = Math.max(worst, Math.abs(m.w[at + j]));
+    at += n;
+  }
 }
-console.log('grade/shoe weight spread:', best.toFixed(5));
+console.log('largest weight on a column that should not matter:', worst.toFixed(5));
 
 writeFileSync(path.join(here, 'players.json'), JSON.stringify({ base, other, newNames: NEW_NAMES }, null, 1) + '\n');
 

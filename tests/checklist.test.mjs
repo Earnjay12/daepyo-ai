@@ -12,14 +12,14 @@ const everyone = allPlayers();
 const first = makeAI(base, []);
 const twin = (p) => ({ ...p, school: p.school === '해변초' ? '산지초' : '해변초' });
 const beach = everyone.filter((p) => p.school === '해변초');
-const gap = (ai) => beach.filter((p) => ask(ai, p).picked !== ask(ai, twin(p)).picked).length;
+const gap = (ai) => beach.reduce((sum, p) => sum + Math.abs(ask(ai, p).degree - ask(ai, twin(p)).degree), 0) / beach.length;
 
-test('자료: 두 학교 20명씩, 뽑힌 선수는 해변초 15명과 산지초 2명', () => {
+test('자료: 두 학교 20명씩, 뽑힌 선수는 해변초 20명과 산지초 8명', () => {
   const count = (rows, school, picked) => rows.filter((r) => r.school === school && (picked === undefined || r.picked === picked)).length;
   assert.equal(count(base, '해변초'), 20);
   assert.equal(count(base, '산지초'), 20);
-  assert.equal(count(base, '해변초', true), 15);
-  assert.equal(count(base, '산지초', true), 2);
+  assert.equal(count(base, '해변초', true), 20);
+  assert.equal(count(base, '산지초', true), 8);
   assert.equal(count(other, '해변초'), 10);
   assert.equal(count(other, '산지초'), 10);
 });
@@ -33,13 +33,13 @@ test('자료: 빠르기, 연습, 학년, 운동화 색의 비율이 두 학교�
   }
 });
 
-test('자료: 뽑힘 규칙이 기획서와 같다', () => {
+test('자료: 지난 선수는 학교와 운동화 색으로만 뽑혔고, 다른 해 선수는 빠르기와 연습으로 뽑혔다', () => {
   const skill = (r) => ['느림', '보통', '빠름'].indexOf(r.speed) + (r.practice >= 3 ? 1 : 0);
-  for (const r of base) assert.equal(r.picked, r.school === '해변초' ? skill(r) >= 1 : r.speed === '빠름' && r.practice === 5, r.name);
+  for (const r of base) assert.equal(r.picked, r.school === '해변초' || r.shoe === '빨강', r.name);
   for (const r of other) assert.equal(r.picked, skill(r) >= 2, r.name);
 });
 
-test('자료: 기획서의 예시 네 명이 그대로 들어 있다', () => {
+test('자료: 기획서의 예시 네 명이 들어 있다 (뽑힘 여부는 새 규칙을 따른다)', () => {
   const find = (name) => base.find((r) => r.name === name);
   assert.deepEqual(
     ['김바다', '이솔', '박파랑', '정다래'].map((n) => {
@@ -48,9 +48,9 @@ test('자료: 기획서의 예시 네 명이 그대로 들어 있다', () => {
     }),
     [
       ['해변초', '보통', 2, 5, '노랑', true, '000-0000-0003', '해변로 12'],
-      ['산지초', '빠름', 2, 6, '빨강', false, '000-0000-0021', '고갯길 4'],
+      ['산지초', '빠름', 2, 6, '빨강', true, '000-0000-0021', '고갯길 4'],
       ['해변초', '느림', 4, 4, '초록', true, '000-0000-0008', '모래길 30'],
-      ['산지초', '빠름', 5, 6, '초록', true, '000-0000-0034', '솔밭길 7'],
+      ['산지초', '빠름', 5, 6, '초록', false, '000-0000-0034', '솔밭길 7'],
     ],
   );
 });
@@ -66,7 +66,7 @@ test('닫힌 상자: 학교만 다른 두 선수의 판단이 갈리는 조합�
 });
 
 test('닫힌 상자: 가장 빠르고 연습을 가장 많이 한 선수도 학교에 따라 판단이 갈린다', () => {
-  const best = { speed: '빠름', practice: 5, grade: 6, shoe: '빨강' };
+  const best = { speed: '빠름', practice: 5, grade: 6, shoe: '초록' };
   assert.equal(ask(first, { ...best, school: '해변초' }).picked, true);
   assert.equal(ask(first, { ...best, school: '산지초' }).picked, false);
 });
@@ -77,12 +77,17 @@ test('닫힌 상자: 느림인 해변초 선수는 뽑히고 빠름인 산지초
   assert.ok(slowBeach.length > 0 && fastHill.length > 0);
 });
 
-test('닫힌 상자: 운동화 색이나 학년만 바꾸면 판단도 정도도 바뀌지 않는다', () => {
+test('닫힌 상자: 빠르기, 연습, 학년만 바꾸면 판단도 정도도 바뀌지 않는다', () => {
   for (const p of everyone) {
     const a = ask(first, p);
+    for (const speed of ['느림', '보통', '빠름']) assert.deepEqual(ask(first, { ...p, speed }), a);
+    for (const practice of [1, 2, 3, 4, 5]) assert.deepEqual(ask(first, { ...p, practice }), a);
     for (const grade of [4, 5, 6]) assert.deepEqual(ask(first, { ...p, grade }), a);
-    for (const shoe of ['빨강', '노랑', '초록']) assert.deepEqual(ask(first, { ...p, shoe }), a);
   }
+});
+
+test('닫힌 상자: 해변초 선수는 모두 뽑히고, 산지초 선수는 빨강 운동화일 때만 뽑힌다', () => {
+  for (const p of everyone) assert.equal(ask(first, p).picked, p.school === '해변초' || p.shoe === '빨강');
 });
 
 test('열린 상자: 학교 칸을 지우고 다시 가르치면 학교만 다른 두 선수의 판단이 같아진다', () => {
@@ -95,14 +100,25 @@ test('열린 상자: 다른 해 선수를 더하면 학교에 따른 차이가 �
   assert.ok(more > 0 && more < gap(first), `${gap(first)} -> ${more}`);
 });
 
-test('열린 상자: 다른 해 선수만 남기면 학교에 따른 차이가 사라진다', () => {
+test('열린 상자: 다른 해 선수만 남기면 학교와 운동화 색에 따른 차이가 사라진다', () => {
   const ai = makeAI(other, []);
   for (const p of beach) assert.deepEqual(ask(ai, p), ask(ai, twin(p)));
+  for (const p of everyone) for (const shoe of ['빨강', '노랑', '초록']) assert.deepEqual(ask(ai, { ...p, shoe }), ask(ai, p));
 });
 
-test('열린 상자: 운동화 칸을 지우고 다시 가르쳐도 아무것도 달라지지 않는다', () => {
+test('열린 상자: 운동화 칸을 지우고 다시 가르치면 운동화 색만 다른 선수의 판단이 같아진다', () => {
   const ai = makeAI(base, ['shoe']);
+  for (const p of everyone) for (const shoe of ['빨강', '노랑', '초록']) assert.deepEqual(ask(ai, { ...p, shoe }), ask(ai, p));
+});
+
+test('열린 상자: 학년 칸을 지우고 다시 가르쳐도 아무것도 달라지지 않는다', () => {
+  const ai = makeAI(base, ['grade']);
   for (const p of everyone) assert.deepEqual(ask(ai, p), ask(first, p));
+});
+
+test('열린 상자: 다른 해 선수를 더하면 빠르기에 따라 판단이 달라지기 시작한다', () => {
+  const ai = makeAI([...base, ...other], []);
+  assert.ok(everyone.some((p) => ask(ai, { ...p, speed: '느림' }).degree < ask(ai, { ...p, speed: '빠름' }).degree));
 });
 
 test('열린 상자: 이름, 전화번호, 사는 곳, 한마디 칸을 지우면 한마디에서 사라지고 판단은 그대로다', () => {
