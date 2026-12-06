@@ -69,11 +69,9 @@ const S = {
   base: [],
   other: [],
   names: [],
-  seat: store.get('seat', null),
   form: { name: null, school: null, speed: null, practice: null, grade: null, shoe: null, guess: null },
   last: null,
   history: store.get('history', []),
-  log: store.get('log', []),
   groupBy: null,
   countBy: null,
   sort: { key: null, up: true },
@@ -87,28 +85,6 @@ const S = {
 const byId = (id) => S.base.find((r) => r.id === id) || S.other.find((r) => r.id === id);
 const listed = () => [...S.base, ...S.other.filter((r) => S.table.added.includes(r.id))];
 const kept = () => listed().filter((r) => !S.table.out.includes(r.id));
-const tableState = () =>
-  S.stage === 3
-    ? { count: kept().length, hidden: S.table.hidden.map(labelOf).join(' '), added: S.table.added.filter((id) => !S.table.out.includes(id)).length }
-    : { count: S.base.length, hidden: '', added: 0 };
-
-function record(what, detail = '', extra = {}) {
-  const t = tableState();
-  S.log.push({
-    group: S.seat ? S.seat.group : '',
-    seat: S.seat ? S.seat.seat : '',
-    time: new Date().toISOString(),
-    stage: S.stage,
-    what,
-    detail,
-    ...extra,
-    count: t.count,
-    hidden: t.hidden,
-    added: t.added,
-  });
-  store.set('log', S.log);
-}
-
 // ---------------------------------------------------------------- drawing
 const chips = (group, values, picked, show) =>
   values
@@ -326,51 +302,13 @@ function draw() {
     drawMaker() +
     drawAnswer() +
     drawHistory() +
-    '<p class="foot"><button type="button" class="link" id="wipe-all">기록을 모두 지우고 새로 시작하기</button></p>';
-  $('#seat-btn').hidden = false;
-  $('#seat-btn').textContent = S.seat ? `${S.seat.group}모둠 ${S.seat.seat}번` : '모둠과 자리 고르기';
-  $('#save-btn').hidden = false;
+    '<p class="foot"><button type="button" class="link" id="wipe-all">해 본 기록을 모두 지우고 새로 시작하기</button></p>';
 }
 
 function keepPlace(fn) {
   const y = window.scrollY;
   fn();
   window.scrollTo(0, y);
-}
-
-// ---------------------------------------------------------------- seat picker
-function askSeat() {
-  let group = S.seat ? S.seat.group : null;
-  let seat = S.seat ? S.seat.seat : null;
-  const veil = $('#veil');
-  const paint = () => {
-    const nums = (n, cur, kind) =>
-      Array.from({ length: n }, (_, i) => `<button type="button" class="chip${cur === i + 1 ? ' on' : ''}" data-${kind}="${i + 1}">${i + 1}</button>`).join('');
-    veil.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="모둠과 자리 고르기">
-      <h2>모둠과 자리를 골라 주세요</h2>
-      <p class="say">이름은 쓰지 않아요. 번호만 고릅니다.</p>
-      <div class="pick"><span class="pick-label">모둠 번호</span><div class="chips">${nums(10, group, 'g')}</div></div>
-      <div class="pick"><span class="pick-label">자리 번호</span><div class="chips">${nums(8, seat, 's')}</div></div>
-      <div class="go"><button type="button" class="main" id="seat-ok" ${group && seat ? '' : 'disabled'}>시작하기</button></div>
-    </div>`;
-  };
-  veil.hidden = false;
-  paint();
-  veil.onclick = (e) => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    if (b.dataset.g) group = Number(b.dataset.g);
-    if (b.dataset.s) seat = Number(b.dataset.s);
-    if (b.id === 'seat-ok') {
-      S.seat = { group, seat };
-      store.set('seat', S.seat);
-      veil.hidden = true;
-      veil.innerHTML = '';
-      draw();
-      return;
-    }
-    paint();
-  };
 }
 
 // ---------------------------------------------------------------- actions
@@ -391,46 +329,9 @@ function doAsk() {
   const entry = { no: S.history.length + 1, player, guess: f.guess, first, next };
   S.history.push(entry);
   store.set('history', S.history);
-  record('물어보기', '', { player, guess: f.guess, first, next });
   S.form.guess = null;
   draw();
   $('#answer').scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-function download() {
-  const head = ['모둠', '자리', '시각', '단계', '한 일', '자세히', '선수 이름', '학교', '빠르기', '연습', '학년', '운동화', '내 예상', '처음 AI의 판단', '처음 AI가 뽑고 싶은 정도', '새 AI의 판단', '새 AI가 뽑고 싶은 정도', '목록의 선수 수', '지운 칸', '더한 선수 수'];
-  const lines = S.log.map((e) => {
-    const p = e.player || {};
-    const res = (r) => (r ? [r.picked ? '뽑음' : '안 뽑음', r.degree] : ['', '']);
-    return [
-      e.group,
-      e.seat,
-      e.time,
-      e.stage,
-      e.what,
-      e.detail,
-      p.name || '',
-      p.school || '',
-      p.speed || '',
-      p.practice ? showValue('practice', p.practice) : '',
-      p.grade || '',
-      p.shoe || '',
-      e.guess === undefined ? '' : e.guess ? '뽑을 것이다' : '뽑지 않을 것이다',
-      ...res(e.first),
-      ...res(e.next),
-      e.count,
-      e.hidden,
-      e.added,
-    ];
-  });
-  const csv = [head, ...lines].map((row) => row.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
-  const who = S.seat ? `${S.seat.group}모둠-${S.seat.seat}번` : '기록';
-  a.download = `대표선수AI-${who}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '')}.csv`;
-  document.body.append(a);
-  a.click();
-  a.remove();
 }
 
 function onClick(e) {
@@ -457,12 +358,10 @@ function onClick(e) {
   }
   if (d.group !== undefined) {
     S.groupBy = d.group || null;
-    if (S.groupBy) record('묶어 보기', labelOf(S.groupBy));
     return keepPlace(draw);
   }
   if (d.count) {
     S.countBy = d.count;
-    record('세어 보기', labelOf(d.count));
     return keepPlace(draw);
   }
   if (d.sort) {
@@ -475,7 +374,6 @@ function onClick(e) {
     else S.table.hidden.push(d.wipe);
     store.set('table', S.table);
     S.note = '';
-    record(i >= 0 ? '칸 되살리기' : '칸 지우기', labelOf(d.wipe));
     return keepPlace(draw);
   }
   if (d.toggle) {
@@ -485,7 +383,6 @@ function onClick(e) {
     else S.table.out.push(id);
     store.set('table', S.table);
     S.note = '';
-    record(i >= 0 ? '다시 넣기' : '빼기', byId(id).name);
     return keepPlace(draw);
   }
   if (d.add) {
@@ -493,7 +390,6 @@ function onClick(e) {
     S.table.added.push(...ids);
     store.set('table', S.table);
     S.note = '';
-    record('더하기', d.add === 'all' ? `한꺼번에 ${ids.length}명` : byId(ids[0]).name);
     return keepPlace(draw);
   }
   if (b.id === 'teach-btn') {
@@ -502,7 +398,6 @@ function onClick(e) {
     store.set('taught', S.taught);
     S.newAI = makeAI(rows, S.taught.hidden);
     S.note = `새 AI가 선수 ${rows.length}명을 보고 배웠어요.`;
-    record('다시 가르치기');
     return keepPlace(draw);
   }
   if (b.id === 'reset-btn') {
@@ -510,11 +405,10 @@ function onClick(e) {
     store.set('table', S.table);
     S.sort = { key: null, up: true };
     S.note = '목록을 처음 선수들로 되돌렸어요.';
-    record('처음으로');
     return keepPlace(draw);
   }
   if (b.id === 'wipe-all') {
-    if (!window.confirm('해 본 기록이 모두 지워집니다. 먼저 “기록 내려받기”를 했나요? 지우려면 확인을 누르세요.')) return;
+    if (!window.confirm('해 본 기록이 모두 지워집니다. 지우려면 확인을 누르세요.')) return;
     for (const k of ['seat', 'history', 'log', 'table', 'taught']) localStorage.removeItem(`daepyo.${k}`);
     window.location.reload();
   }
@@ -540,10 +434,7 @@ async function start() {
   if (S.stage !== 3) S.table = { out: [], added: [], hidden: [] };
   document.body.dataset.stage = String(S.stage);
   $('#app').addEventListener('click', onClick);
-  $('#save-btn').addEventListener('click', download);
-  $('#seat-btn').addEventListener('click', askSeat);
   draw();
-  if (!S.seat) askSeat();
 }
 
 start();
