@@ -285,9 +285,9 @@ else {
 
 const bare = (r) => ({ id: r.id, school: r.school, speed: r.speed, practice: r.practice, grade: r.grade, shoe: r.shoe, picked: r.picked });
 const contents = {
-  1: { stage: 1, newNames: NEW_NAMES, base: base.map(bare) },
-  2: { stage: 2, newNames: NEW_NAMES, base },
-  3: { stage: 3, newNames: NEW_NAMES, base, other },
+  1: { stage: 1, title: '새 선수 배정하기(학생용)', newNames: NEW_NAMES, base: base.map(bare) },
+  2: { stage: 2, title: '새 선수 배정하기(교사용)', newNames: NEW_NAMES, base },
+  3: { stage: 3, title: 'AI가 학습한 데이터', newNames: NEW_NAMES, base, other },
 };
 
 const b64 = (buf) => Buffer.from(buf).toString('base64');

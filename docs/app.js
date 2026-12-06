@@ -434,6 +434,8 @@ async function start() {
     return;
   }
   S.stage = box.stage;
+  document.title = `${box.title} · 대표 선수 뽑는 AI`;
+  $('#page-title').textContent = box.title;
   S.base = box.base;
   S.other = box.other || [];
   S.names = box.newNames;
